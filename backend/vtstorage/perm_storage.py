@@ -129,6 +129,7 @@ class VTPermStorage():
         return set_object
 
     def ensure_index(self, database=None, collection=None, index_options=None):
+        # this creates an index
         if self._type == "mongo":
             database = self.return_db(database)
             return self.mongo_command.ensure_index(database=database, collection=collection, index_options=index_options)

@@ -2,11 +2,11 @@
 import time
 from typing import List, Dict, Any, Optional
 from vtutils.vtlogger import getLog
+import praw
 
 log = getLog("reddit_fetcher")
 
 try:
-    import praw
     PRAW_AVAILABLE = True
 except ImportError:
     PRAW_AVAILABLE = False

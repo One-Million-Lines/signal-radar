@@ -8,6 +8,8 @@ Usage:
 """
 import sys
 from vtutils.misc import get_project_root
+import uuid
+from datetime import datetime, timezone
 
 ROOT_DIR = get_project_root()
 sys.path.append(ROOT_DIR)
@@ -29,45 +31,28 @@ vtstorage = VTPermStorage(
     params={"database": configuration["env_config"]["PERMANENT_DB"]},
 )
 
-DB = configuration["env_config"]["PERMANENT_DB"]
-
 
 def create_indices():
-    db = vtstorage.get_database(DB)
-
     # users: unique email
-    db["users"].create_index("email", unique=True, name="idx_users_email")
+    vtstorage.ensure_index(collection="users", index_options={"fields": "email", "unique": True, "name": "idx_users_email"})
     vtlog.info("index_created", collection="users", index="idx_users_email")
 
     # projects: by userId + updatedAt (dashboard listing)
-    db["projects"].create_index(
-        [("userId", 1), ("updatedAt", -1)], name="idx_projects_user_updated"
-    )
+    vtstorage.ensure_index(collection="projects", index_options={"fields": [("userId", 1), ("updatedAt", -1)], "name": "idx_projects_user_updated"})
     vtlog.info("index_created", collection="projects", index="idx_projects_user_updated")
 
     # signals: by projectId
-    db["signals"].create_index("projectId", name="idx_signals_project")
+    vtstorage.ensure_index(collection="signals", index_options={"fields": "projectId", "name": "idx_signals_project"})
     vtlog.info("index_created", collection="signals", index="idx_signals_project")
 
     # runs: by projectId + status
-    db["runs"].create_index(
-        [("projectId", 1), ("status", 1)], name="idx_runs_project_status"
-    )
+    vtstorage.ensure_index(collection="runs", index_options={"fields": [("projectId", 1), ("status", 1)], "name": "idx_runs_project_status"})
     vtlog.info("index_created", collection="runs", index="idx_runs_project_status")
 
     # opportunities: composite for feed queries
-    db["opportunities"].create_index(
-        [("projectId", 1), ("status", 1), ("score", -1)],
-        name="idx_opps_project_status_score",
-    )
-    db["opportunities"].create_index(
-        [("userId", 1), ("status", 1)], name="idx_opps_user_status"
-    )
-    db["opportunities"].create_index(
-        [("projectId", 1), ("postId", 1)],
-        unique=True,
-        name="idx_opps_project_post_unique",
-    )
+    vtstorage.ensure_index(collection="opportunities", index_options={"fields": [("projectId", 1), ("status", 1), ("score", -1)], "name": "idx_opps_project_status_score"})
+    vtstorage.ensure_index(collection="opportunities", index_options={"fields": [("userId", 1), ("status", 1)], "name": "idx_opps_user_status"})
+    vtstorage.ensure_index(collection="opportunities", index_options={"fields": [("projectId", 1), ("postId", 1)], "unique": True, "name": "idx_opps_project_post_unique"})
     vtlog.info("index_created", collection="opportunities", index="idx_opps_*")
 
 
@@ -77,16 +62,13 @@ def seed_user(email: str = "admin@signalradar.local", password: str = "change-me
         vtlog.info("seed_user_exists", email=email)
         return
 
-    import uuid
-    from datetime import datetime, timezone
-
     user_doc = {
         "_id": str(uuid.uuid4()),
         "email": email,
         "password": hash_password(password),
         "createdAt": datetime.now(timezone.utc).isoformat(),
     }
-    vtstorage.insert_one(collection="users", document=user_doc)
+    vtstorage.insert_one(collection="users", set_object=user_doc)
     vtlog.info("seed_user_created", email=email, id=user_doc["_id"])
     print(f"\n  Seed user created: {email} / {password}\n")
 
