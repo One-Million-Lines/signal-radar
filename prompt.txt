@@ -1,0 +1,221 @@
+https://chatgpt.com/c/69d8e8f6-c9f0-838f-b812-15e15a6eff5e
+
+
+Product concept (simple + sharp)
+
+Working name: SignalRadar (doesn’t matter now)
+
+👉 A tool that surfaces high-intent conversations from platforms like Reddit, mapped to your products — so you know exactly where to jump in.
+
+Not automation.
+Not outreach.
+Just precision lead discovery + decision support.
+
+🎯 Core value
+
+“Show me people already asking for what I’m building.”
+
+🧩 Core objects (keep it clean)
+1. Projects (your products)
+
+Each project = one product/use case
+
+Example:
+
+Actor → email overload / follow-ups
+Vibetrace → personalization / CDP
+GIF tool → email engagement
+2. Signals (auto-generated + editable)
+
+For each project, system generates:
+
+a) High-intent phrases
+“alternative to klaviyo”
+“how to automate follow-ups”
+“email open rates low”
+b) Context patterns (more advanced)
+complaints
+tool comparisons
+“what do you use for…”
+
+👉 User can edit/add/remove (important)
+
+3. Runs (data collection cycles)
+
+Each run = scrape + classify + score
+
+runs every X hours (manual trigger first version is fine)
+pulls posts + comments
+filters → classifies → scores
+4. Opportunities (the output)
+
+This is the product.
+
+Each item:
+
+post/comment
+detected intent
+matched project
+score
+reasoning
+suggested angle
+⚙️ How it works (flow)
+Step 1 — Create project
+
+User inputs:
+
+product name
+short description
+target user
+core problem solved
+
+Example:
+
+“AI assistant for inbox & follow-ups for busy professionals”
+
+Step 2 — Generate signals (LLM-powered)
+
+System generates:
+
+Output:
+20–40 high-intent phrases
+grouped by:
+problems
+alternatives
+questions
+
+Example:
+
+“how to manage inbox overload”
+“tools for follow-up automation”
+“gmail productivity hacks”
+
+👉 User reviews + edits (critical step)
+
+Step 3 — Run Reddit pipeline
+
+System:
+
+searches posts/comments using phrases
+fetches data from relevant subreddits
+applies:
+Filtering:
+keyword match
+recency (e.g. last 24–72h)
+LLM classification:
+is this relevant? (yes/no)
+which project?
+intent strength (low/med/high)
+user type (if detectable)
+Step 4 — Scoring
+
+Simple model:
+
++3 explicit pain (“this is killing me”)
++2 asking for tools
++2 mentions competitor
++1 recent
++1 detailed context
+Step 5 — Manual Review (core UX)
+
+This is where user lives.
+
+Inbox-style view:
+
+🖥️ UI: Review Feed
+
+Each item:
+
+🧑 User + subreddit
+💬 Extract of post/comment
+🎯 Matched project
+🔥 Score
+🧠 Why it matched
+💡 Suggested reply angle
+Actions per item:
+✅ Relevant → keep
+❌ Ignore → train system
+⭐ Save → high priority
+✍️ “I replied” (optional tracking)
+Bulk actions:
+mark multiple as reviewed
+filter by project / score / subreddit
+🔁 Feedback loop (important, simple)
+
+Every user action improves system:
+
+ignored → reduces similar matches
+saved → boosts similar patterns
+edited phrases → improves detection
+
+👉 No heavy ML needed, just iterative refinement
+
+🧠 Suggested reply angle (killer feature)
+
+For each opportunity:
+
+Instead of generic “this is relevant”
+
+Give:
+
+why user has pain
+how to position product
+
+Example:
+
+“User frustrated with Klaviyo complexity → position Vibetrace as simpler + flexible alternative, avoid direct selling, suggest approach first”
+
+🔍 Reddit-specific details
+Sources
+subreddits (user-defined + suggested)
+search by phrases
+comments (very important, often higher intent)
+Ranking tweaks
+comments > posts (often more specific)
+questions > discussions
+recent > old
+📊 Minimal dashboard (don’t overdo)
+Opportunities found (today / week)
+High-intent count
+Top subreddits
+Top signals triggering matches
+🚀 MVP scope (what you ACTUALLY build)
+
+Keep it tight:
+
+MUST HAVE:
+project creation
+signal generation (editable)
+reddit fetch
+LLM classification
+review feed
+basic scoring
+SKIP:
+automation
+outreach
+linkedin (for now)
+complex analytics
+⚠️ Brutal clarity (important)
+
+If this tool:
+
+shows too much noise → dead
+misses high intent → useless
+doesn’t help user decide → ignored
+
+So priority is:
+
+👉 quality > quantity
+👉 clarity > automation
+
+🧠 Long-term insight (you’re onto something)
+
+This can evolve into:
+
+GTM intelligence layer
+real-time demand detection engine
+AI-native outbound trigger system
+
+But right now?
+
+👉 It’s a daily operator tool for you
