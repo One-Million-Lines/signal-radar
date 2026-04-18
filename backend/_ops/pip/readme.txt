@@ -2,9 +2,9 @@
 
 #pip install pip-tools
 
-cd _ops/pip/
-pip-compile requirements.in
-pip install -r requirements.txt
+cd backend
+pip-compile _ops/pip/requirements.in
+pip install -r _ops/pip/requirements.txt
 
 
 

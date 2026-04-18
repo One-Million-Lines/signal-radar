@@ -21,6 +21,7 @@ def get_reddit_client(config: dict) -> Optional[Any]:
     user_agent = config.get("REDDIT_USER_AGENT", "SignalRadar/1.0")
 
     if not client_id or not client_secret:
+        
         log.warning("reddit_credentials_missing")
         return None
 

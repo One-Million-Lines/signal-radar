@@ -59,6 +59,7 @@ export const api = {
     projectId?: string;
     status?: string;
     intentStrength?: string;
+    subreddit?: string;
     limit?: number;
     skip?: number;
   }) => {
@@ -66,10 +67,16 @@ export const api = {
     if (params.projectId) q.set('project_id', params.projectId);
     if (params.status) q.set('status', params.status);
     if (params.intentStrength) q.set('intent_strength', params.intentStrength);
+    if (params.subreddit) q.set('subreddit', params.subreddit);
     if (params.limit) q.set('limit', String(params.limit));
     if (params.skip) q.set('skip', String(params.skip));
     return req<{ opportunities: Opportunity[]; total: number }>(`/opportunities?${q}`);
   },
   updateOpportunityStatus: (id: string, status: string) =>
     req<Opportunity>(`/opportunities/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+  getCommunities: (projectId?: string) => {
+    const q = new URLSearchParams();
+    if (projectId) q.set('project_id', projectId);
+    return req<{ communities: { subreddit: string; count: number }[] }>(`/opportunities/communities/list?${q}`);
+  },
 };

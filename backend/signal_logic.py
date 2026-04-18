@@ -154,7 +154,7 @@ def execute_run(run_id: str, project_id: str, project: dict, vtstorage, vtlog):
         reddit = get_reddit_client(config)
         if not reddit:
             vtlog.warning("run_no_reddit", run_id=run_id)
-            _complete_run(vtstorage, run_id, "failed", {"errors": 1, "message": "Reddit not configured"})
+            _complete_run(vtstorage, run_id, "failed", {"errors": 1, "message": "Reddit not configured. Set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in .env"})
             return
 
         llm = get_llm()
@@ -216,6 +216,7 @@ def execute_run(run_id: str, project_id: str, project: dict, vtstorage, vtlog):
                         "suggestedAngle": classification.get("suggestedAngle", ""),
                         "status": "pending",
                         "createdAt": datetime.now(),
+                        "postedAt": datetime.utcfromtimestamp(item.get("created_utc", 0)) if item.get("created_utc") else None,
                     }
                     vtstorage.insert_one(collection="opportunities", set_object=opp_doc)
                     stats["saved"] += 1
@@ -230,6 +231,7 @@ def execute_run(run_id: str, project_id: str, project: dict, vtstorage, vtlog):
     except Exception as e:
         vtlog.error("run_failed", run_id=run_id, err=str(e))
         stats["errors"] += 1
+        stats["message"] = str(e)
         _complete_run(vtstorage, run_id, "failed", stats)
 
 

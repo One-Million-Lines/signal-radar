@@ -35,6 +35,7 @@ export interface Run {
     classified?: number;
     saved?: number;
     errors?: number;
+    message?: string;
   };
 }
 
@@ -56,5 +57,6 @@ export interface Opportunity {
   suggestedAngle: string;
   status: 'pending' | 'relevant' | 'ignored' | 'saved' | 'replied';
   createdAt: string;
+  postedAt?: string;
   projectName?: string;
 }

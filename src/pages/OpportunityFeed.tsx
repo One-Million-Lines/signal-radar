@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/services/apiClient';
@@ -12,9 +12,9 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import {
   CheckCircle, XCircle, Star, MessageSquare, ExternalLink,
-  ChevronDown, ChevronUp, Flame, RefreshCw
+  ChevronDown, ChevronUp, Flame, RefreshCw, Clock
 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, differenceInHours } from 'date-fns';
 import type { Opportunity } from '@/types';
 
 const INTENT_BADGE: Record<string, string> = {
@@ -35,6 +35,8 @@ export default function OpportunityFeed() {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('pending');
   const [intentFilter, setIntentFilter] = useState('all');
+  const [subredditFilter, setSubredditFilter] = useState('all');
+  const [groupBySubreddit, setGroupBySubreddit] = useState(false);
   const [skip, setSkip] = useState(0);
   const LIMIT = 20;
 
@@ -44,12 +46,19 @@ export default function OpportunityFeed() {
     enabled: !!projectId,
   });
 
+  const { data: communitiesData } = useQuery({
+    queryKey: ['communities', projectId],
+    queryFn: () => api.getCommunities(projectId || undefined),
+    enabled: true,
+  });
+
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['opportunities', projectId, statusFilter, intentFilter, skip],
+    queryKey: ['opportunities', projectId, statusFilter, intentFilter, subredditFilter, skip],
     queryFn: () => api.getOpportunities({
       projectId: projectId || undefined,
       status: statusFilter !== 'all' ? statusFilter : undefined,
       intentStrength: intentFilter !== 'all' ? intentFilter : undefined,
+      subreddit: subredditFilter !== 'all' ? subredditFilter : undefined,
       limit: LIMIT,
       skip,
     }),
@@ -58,6 +67,18 @@ export default function OpportunityFeed() {
 
   const opportunities = data?.opportunities ?? [];
   const total = data?.total ?? 0;
+  const communities = communitiesData?.communities ?? [];
+
+  const groupedOpportunities = useMemo(() => {
+    if (!groupBySubreddit) return null;
+    const groups: Record<string, Opportunity[]> = {};
+    for (const opp of opportunities) {
+      const sub = opp.subreddit || 'unknown';
+      if (!groups[sub]) groups[sub] = [];
+      groups[sub].push(opp);
+    }
+    return Object.entries(groups).sort((a, b) => b[1].length - a[1].length);
+  }, [opportunities, groupBySubreddit]);
 
   function handleFilterChange(setter: (v: string) => void) {
     return (v: string) => { setter(v); setSkip(0); };
@@ -77,10 +98,20 @@ export default function OpportunityFeed() {
             <h1 className="text-xl font-bold text-foreground">Opportunity Feed</h1>
             <p className="text-sm text-muted-foreground mt-0.5">{total} match{total !== 1 ? 'es' : ''}</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => refetch()} className="gap-1.5">
-            <RefreshCw className="h-4 w-4" />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={groupBySubreddit ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setGroupBySubreddit(!groupBySubreddit)}
+              className="gap-1.5 text-xs"
+            >
+              Group by community
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => refetch()} className="gap-1.5">
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
         </div>
 
         {/* Filters */}
@@ -110,6 +141,20 @@ export default function OpportunityFeed() {
               <SelectItem value="low">Low intent</SelectItem>
             </SelectContent>
           </Select>
+
+          <Select value={subredditFilter} onValueChange={handleFilterChange(setSubredditFilter)}>
+            <SelectTrigger className="w-48 h-8 text-xs">
+              <SelectValue placeholder="Community" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All communities</SelectItem>
+              {communities.map(c => (
+                <SelectItem key={c.subreddit} value={c.subreddit}>
+                  r/{c.subreddit} ({c.count})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {isLoading ? (
@@ -125,6 +170,23 @@ export default function OpportunityFeed() {
                 Clear filter
               </Button>
             )}
+          </div>
+        ) : groupedOpportunities ? (
+          <div className="space-y-6">
+            {groupedOpportunities.map(([subreddit, opps]) => (
+              <div key={subreddit}>
+                <div className="flex items-center gap-2 mb-3">
+                  <Badge variant="secondary" className="text-xs font-medium">r/{subreddit}</Badge>
+                  <Separator className="flex-1" />
+                  <span className="text-xs text-muted-foreground">{opps.length} result{opps.length !== 1 ? 's' : ''}</span>
+                </div>
+                <div className="space-y-3">
+                  {opps.map(opp => (
+                    <OpportunityCard key={opp._id} opportunity={opp} projectId={projectId} />
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="space-y-3">
@@ -178,8 +240,19 @@ function OpportunityCard({ opportunity: opp, projectId }: { opportunity: Opportu
   const score = opp.score ?? 0;
   const scoreColor = score >= 7 ? 'text-accent' : score >= 4 ? 'text-warning' : 'text-muted-foreground';
 
+  // Recency badge based on postedAt (original Reddit time) or createdAt
+  const postDate = opp.postedAt ? new Date(opp.postedAt) : opp.createdAt ? new Date(opp.createdAt) : null;
+  const hoursAgo = postDate ? differenceInHours(new Date(), postDate) : null;
+  const recencyBadge = hoursAgo !== null && hoursAgo < 24
+    ? { label: 'Fresh', className: 'bg-success/20 text-success border-success/40' }
+    : hoursAgo !== null && hoursAgo < 72
+      ? { label: 'Recent', className: 'bg-primary/20 text-primary border-primary/40' }
+      : null;
+
+  const isHandled = opp.status === 'replied' || opp.status === 'ignored';
+
   return (
-    <Card className={`border-border bg-card transition-colors ${opp.status !== 'pending' ? 'opacity-75' : ''}`}>
+    <Card className={`border-border bg-card transition-colors ${isHandled ? 'opacity-60' : opp.status !== 'pending' ? 'opacity-85' : ''}`}>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           {/* Score */}
@@ -194,13 +267,24 @@ function OpportunityCard({ opportunity: opp, projectId }: { opportunity: Opportu
                 {opp.intentStrength === 'high' && <Flame className="h-3 w-3 mr-1" />}
                 {opp.intentStrength} intent
               </Badge>
+              {recencyBadge && (
+                <Badge className={`text-xs border ${recencyBadge.className}`} variant="outline">
+                  <Clock className="h-3 w-3 mr-1" />
+                  {recencyBadge.label}
+                </Badge>
+              )}
               <span className="text-xs text-muted-foreground">r/{opp.subreddit}</span>
               <span className="text-xs text-muted-foreground">u/{opp.author}</span>
               <span className="text-xs text-muted-foreground">
-                {opp.createdAt && formatDistanceToNow(new Date(opp.createdAt), { addSuffix: true })}
+                {postDate && formatDistanceToNow(postDate, { addSuffix: true })}
               </span>
               {opp.status !== 'pending' && (
-                <Badge variant="secondary" className="text-xs capitalize">{opp.status}</Badge>
+                <Badge
+                  variant="secondary"
+                  className={`text-xs capitalize ${opp.status === 'replied' ? 'bg-primary/20 text-primary' : ''}`}
+                >
+                  {opp.status}
+                </Badge>
               )}
             </div>
 
@@ -258,7 +342,7 @@ function OpportunityCard({ opportunity: opp, projectId }: { opportunity: Opportu
                     key={action.value}
                     variant="ghost"
                     size="sm"
-                    className={`h-7 text-xs gap-1 ${action.className} ${opp.status === action.value ? 'bg-current/10' : ''}`}
+                    className={`h-7 text-xs gap-1 ${action.className} ${opp.status === action.value ? 'bg-current/10 ring-1 ring-current/20' : ''}`}
                     disabled={statusMutation.isPending}
                     onClick={() => statusMutation.mutate(action.value)}
                   >
@@ -271,10 +355,11 @@ function OpportunityCard({ opportunity: opp, projectId }: { opportunity: Opportu
                 href={opp.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground"
+                className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors px-2 py-1 rounded-md hover:bg-primary/10"
                 onClick={e => e.stopPropagation()}
               >
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open on Reddit
               </a>
             </div>
           </div>

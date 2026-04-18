@@ -18,6 +18,8 @@ async def list_opportunities(
     project_id: Optional[str] = None,
     status: Optional[str] = None,
     intent_strength: Optional[str] = None,
+    subreddit: Optional[str] = None,
+    group_by: Optional[str] = None,
     limit: int = 20,
     skip: int = 0,
     user: dict = Depends(get_current_user),
@@ -33,6 +35,8 @@ async def list_opportunities(
         query["status"] = status
     if intent_strength:
         query["intentStrength"] = intent_strength
+    if subreddit:
+        query["subreddit"] = subreddit
 
     total = vtstorage.count(collection=COLLECTION, query=query) or 0
     opportunities = vtstorage.get_many(
@@ -44,6 +48,32 @@ async def list_opportunities(
     )
 
     return {"opportunities": opportunities, "total": total}
+
+
+@router.get("/communities/list")
+async def list_communities(
+    project_id: Optional[str] = None,
+    user: dict = Depends(get_current_user),
+):
+    """Return unique subreddits found in opportunities, with counts."""
+    query: dict = {"userId": user["_id"]}
+    if project_id:
+        query["projectId"] = project_id
+
+    pipeline = [
+        {"$match": query},
+        {"$group": {"_id": "$subreddit", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+    ]
+    try:
+        database = vtstorage.return_db(None)
+        mongo = vtstorage.mongo_command._mongo
+        results = list(mongo[database][COLLECTION].aggregate(pipeline))
+        communities = [{"subreddit": r["_id"], "count": r["count"]} for r in results if r["_id"]]
+    except Exception:
+        communities = []
+
+    return {"communities": communities}
 
 
 @router.get("/{opportunity_id}")

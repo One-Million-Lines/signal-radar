@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import {
   Play, Sparkles, Plus, Trash2, ToggleLeft, ToggleRight,
-  Clock, CheckCircle, XCircle, Loader2, ExternalLink
+  Clock, CheckCircle, XCircle, Loader2, ExternalLink, Settings2
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import type { Signal, Run } from '@/types';
@@ -34,6 +34,8 @@ export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [editSubreddits, setEditSubreddits] = useState(false);
+  const [subredditInput, setSubredditInput] = useState('');
 
   const { data: project, isLoading: loadingProject } = useQuery({
     queryKey: ['project', id],
@@ -76,6 +78,16 @@ export default function ProjectDetail() {
     onError: () => toast.error('Failed to start run'),
   });
 
+  const subredditMutation = useMutation({
+    mutationFn: (subreddits: string[]) => api.updateProject(id!, { subreddits } as any),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['project', id] });
+      setEditSubreddits(false);
+      toast.success('Subreddits updated');
+    },
+    onError: () => toast.error('Failed to update subreddits'),
+  });
+
   const signals = signalsData?.signals ?? [];
   const runs = runsData?.runs ?? [];
   const activeRun = runs.find((r: Run) => r.status === 'running' || r.status === 'pending');
@@ -104,11 +116,56 @@ export default function ProjectDetail() {
           <div>
             <h1 className="text-xl font-bold text-foreground">{project.name}</h1>
             <p className="text-sm text-muted-foreground mt-1 max-w-xl">{project.description}</p>
-            {project.subreddits?.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mt-2">
-                {project.subreddits.map(s => (
+            {project.subreddits?.length > 0 && !editSubreddits && (
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {project.subreddits.map((s: string) => (
                   <Badge key={s} variant="secondary" className="text-xs">r/{s}</Badge>
                 ))}
+                <button
+                  onClick={() => { setSubredditInput(project.subreddits.join(', ')); setEditSubreddits(true); }}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+            {(!project.subreddits?.length && !editSubreddits) && (
+              <button
+                onClick={() => { setSubredditInput(''); setEditSubreddits(true); }}
+                className="mt-2 text-xs text-primary hover:underline"
+              >
+                + Add subreddits to monitor
+              </button>
+            )}
+            {editSubreddits && (
+              <div className="flex items-center gap-2 mt-2">
+                <Input
+                  value={subredditInput}
+                  onChange={e => setSubredditInput(e.target.value)}
+                  placeholder="r/sales, r/entrepreneur, r/productivity"
+                  className="text-xs h-8 flex-1"
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      const subs = subredditInput.split(',').map(s => s.trim().replace(/^r\//, '')).filter(Boolean);
+                      subredditMutation.mutate(subs);
+                    }
+                    if (e.key === 'Escape') setEditSubreddits(false);
+                  }}
+                />
+                <Button
+                  size="sm"
+                  className="h-8 text-xs"
+                  disabled={subredditMutation.isPending}
+                  onClick={() => {
+                    const subs = subredditInput.split(',').map(s => s.trim().replace(/^r\//, '')).filter(Boolean);
+                    subredditMutation.mutate(subs);
+                  }}
+                >
+                  Save
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setEditSubreddits(false)}>
+                  Cancel
+                </Button>
               </div>
             )}
           </div>
@@ -337,10 +394,21 @@ function RunsPanel({ runs, loading }: { runs: Run[]; loading: boolean }) {
                 <div className="flex gap-4 text-xs text-muted-foreground">
                   <span>{run.stats.fetched ?? 0} fetched</span>
                   <span className="text-success">{run.stats.saved ?? 0} saved</span>
-                  {run.stats.errors > 0 && <span className="text-destructive">{run.stats.errors} errors</span>}
+                  {(run.stats.errors ?? 0) > 0 && <span className="text-destructive">{run.stats.errors} errors</span>}
                 </div>
               )}
             </div>
+            {run.status === 'failed' && run.stats && (
+              <div className="mt-2 px-3 py-2 rounded-md bg-destructive/10 border border-destructive/20">
+                <p className="text-xs font-medium text-destructive">Run failed</p>
+                {run.stats.message && (
+                  <p className="text-xs text-destructive/80 mt-0.5">{run.stats.message}</p>
+                )}
+                {!run.stats.message && (run.stats.errors ?? 0) > 0 && (
+                  <p className="text-xs text-destructive/80 mt-0.5">{run.stats.errors} error(s) during execution</p>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
       ))}

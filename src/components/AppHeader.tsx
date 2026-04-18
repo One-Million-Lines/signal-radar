@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Radar, PlusCircle, LogOut } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
+import { Radar, PlusCircle, LogOut, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 
 export default function AppHeader({ projectName, backTo, backLabel }: Props) {
   const { email, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   return (
@@ -49,6 +51,9 @@ export default function AppHeader({ projectName, backTo, backLabel }: Props) {
           </Button>
           <div className="flex items-center gap-1.5 pl-2 border-l border-border">
             <span className="text-xs text-muted-foreground hidden sm:block">{email}</span>
+            <Button variant="ghost" size="icon" onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
             <Button variant="ghost" size="icon" onClick={logout} title="Sign out">
               <LogOut className="h-4 w-4" />
             </Button>
