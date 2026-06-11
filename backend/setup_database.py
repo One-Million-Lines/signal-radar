@@ -6,6 +6,7 @@ Usage:
     source .venv/bin/activate
     python setup_database.py
 """
+import os
 import sys
 from vtutils.misc import get_project_root
 import uuid
@@ -56,7 +57,9 @@ def create_indices():
     vtlog.info("index_created", collection="opportunities", index="idx_opps_*")
 
 
-def seed_user(email: str = "admin@signalradar.local", password: str = "change-me-before-use"):
+def seed_user(email: str | None = None, password: str | None = None):
+    email = email or os.environ.get("SEED_ADMIN_EMAIL", "admin@signalradar.local")
+    password = password or os.environ.get("SEED_ADMIN_PASSWORD", "change-me-before-use")
     existing = vtstorage.get_one(collection="users", query={"email": email})
     if existing:
         vtlog.info("seed_user_exists", email=email)

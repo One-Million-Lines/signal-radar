@@ -10,12 +10,15 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
 *.local
 
 # Python
 backend/.venv/
 backend/__pycache__/
 backend/**/__pycache__/
+.pytest_cache/
+.ruff_cache/
 *.pyc
 
 # Editor directories and files
@@ -31,10 +34,13 @@ backend/**/__pycache__/
 
 .env
 .env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/.env.production
 
 # Python
 __pycache__/
 *.pyc
-
-backend/media/
 prompt.txt
